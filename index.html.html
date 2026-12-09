@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Пробег в моточасы</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --fb-bg:#ffffff;--fb-tx:#14181c;--fb-hint:#6b7480;--fb-card:#eef1f4;
+  --bg:var(--tg-theme-bg-color,var(--fb-bg));
+  --tx:var(--tg-theme-text-color,var(--fb-tx));
+  --hint:var(--tg-theme-hint-color,var(--fb-hint));
+  --card:var(--tg-theme-secondary-bg-color,var(--fb-card));
+  --accent:var(--tg-theme-button-color,#1d4f7c);
+  --accent-tx:var(--tg-theme-button-text-color,#ffffff);
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root{--fb-bg:#16191d;--fb-tx:#eef1f4;--fb-hint:#97a1ad;--fb-card:#22272d}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx)}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px 16px 28px;max-width:520px;margin:0 auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:16px;text-align:center}
+.brand img{width:64px;height:64px;object-fit:contain}
+h1{font-size:22px;line-height:1.2;margin:0;font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px;padding:3px;margin-bottom:16px}
+.seg button{border:0;background:none;color:var(--tx);font:inherit;font-weight:600;min-height:44px;border-radius:10px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-tx)}
+label,.lbl{display:block;font-size:14px;color:var(--hint);margin:0 0 6px}
+input{width:100%;min-height:52px;border:2px solid transparent;border-radius:12px;background:var(--card);color:var(--tx);font:inherit;font-size:22px;font-weight:600;padding:0 14px;font-variant-numeric:tabular-nums}
+input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.field{margin-bottom:16px}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.chip{border:2px solid var(--card);background:var(--card);color:var(--tx);border-radius:12px;min-height:56px;font:inherit;cursor:pointer;line-height:1.25;padding:6px 4px}
+.chip small{display:block;color:var(--hint);font-size:13px}
+.chip[aria-pressed="true"]{border-color:var(--accent)}
+.speed input{font-size:18px;min-height:46px}
+.meter{background:#101316;border-radius:14px;padding:14px 12px 12px;margin:22px 0 12px}
+.meter .cap{color:#aab2bb;font-size:13px;margin:0 0 8px}
+.drum{display:flex;gap:3px;justify-content:center}
+.drum span{flex:1;max-width:46px;aspect-ratio:3/4;display:grid;place-items:center;background:#1c2126;color:#f3f0e8;border-radius:4px;font:700 clamp(24px,8vw,34px)/1 "Arial Narrow","Roboto Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.drum span.tenth{background:#f3f0e8;color:#1c2126}
+.unit{color:#f3f0e8;text-align:right;font-weight:600;margin-top:8px;font-size:15px}
+#sentence{margin:0 0 6px;font-size:16px}
+#sentence2{margin:0;color:var(--hint);font-size:14px}
+.check{background:var(--card);border-radius:14px;padding:14px;margin-top:20px}
+.check h2{font-size:16px;margin:0 0 4px}
+.check p{margin:0 0 10px;color:var(--hint);font-size:14px}
+#ivout{margin:10px 0 0;font-weight:600}
+.note{color:var(--hint);font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<header class="brand">
+  <img id="logo" src="logo.png" alt="Логотип" width="64" height="64" onerror="this.remove()">
+  <h1>Пробег в моточасы</h1>
+</header>
+
+<div class="seg" role="group" aria-label="Направление расчёта">
+  <button id="d-km" type="button" aria-pressed="true">Км в моточасы</button>
+  <button id="d-h" type="button" aria-pressed="false">Моточасы в км</button>
+</div>
+
+<div class="field">
+  <label for="val" id="vallbl">Пробег, км</label>
+  <input id="val" inputmode="decimal" autocomplete="off" placeholder="например, 120000">
+</div>
+
+<div class="lbl">Как вы ездите</div>
+<div class="chips" role="group" aria-label="Режим езды">
+  <button class="chip" type="button" data-m="city">Город<small>25 км/ч</small></button>
+  <button class="chip" type="button" data-m="mixed">Смешанный<small>45 км/ч</small></button>
+  <button class="chip" type="button" data-m="highway">Трасса<small>80 км/ч</small></button>
+</div>
+<div class="field speed">
+  <label for="spd">Средняя скорость, км/ч</label>
+  <input id="spd" inputmode="decimal" autocomplete="off">
+</div>
+
+<div class="meter" aria-live="polite">
+  <p class="cap" id="cap">Моточасы</p>
+  <div class="drum" id="drum"></div>
+  <div class="unit" id="unit">ч</div>
+</div>
+<p id="sentence">Введите пробег, и калькулятор покажет моточасы.</p>
+<p id="sentence2"></p>
+
+<div class="check">
+  <h2>Сверка с регламентом</h2>
+  <p>Впишите интервал из вашей сервисной книжки, чтобы увидеть его в моточасах при выбранной скорости.</p>
+  <label for="iv">Интервал по регламенту, км</label>
+  <input id="iv" inputmode="decimal" autocomplete="off" placeholder="например, 12000">
+  <div id="ivout"></div>
+</div>
+
+<p class="note">Скорости в режимах ориентировочные. Для точного результата возьмите среднюю скорость из бортового компьютера.</p>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch (e) {} }
+
+const MODES = { city: 25, mixed: 45, highway: 80 };
+const st = { dir: 'km', mode: 'mixed', speed: '45', val: '', iv: '' };
+try { Object.assign(st, JSON.parse(localStorage.getItem('kmh') || '{}')); } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const num = s => parseFloat(String(s).replace(/\s/g, '').replace(',', '.'));
+const fmt = n => n.toLocaleString('ru-RU', { maximumFractionDigits: 1 });
+
+function save() {
+  const data = JSON.stringify(st);
+  try { localStorage.setItem('kmh', data); } catch (e) {}
+  try { if (tg && tg.CloudStorage) tg.CloudStorage.setItem('kmh', data); } catch (e) {}
+}
+
+function drum(value) {
+  const n = Math.max(0, Math.round(value * 10));
+  const s = String(n).padStart(7, '0');
+  $('drum').innerHTML = s.split('').map((d, i) =>
+    '<span' + (i === s.length - 1 ? ' class="tenth"' : '') + '>' + d + '</span>').join('');
+}
+
+function render() {
+  const km = st.dir === 'km';
+  $('d-km').setAttribute('aria-pressed', km);
+  $('d-h').setAttribute('aria-pressed', !km);
+  $('vallbl').textContent = km ? 'Пробег, км' : 'Моточасы, ч';
+  $('val').placeholder = km ? 'например, 120000' : 'например, 2500';
+  $('cap').textContent = km ? 'Моточасы' : 'Пробег';
+  $('unit').textContent = km ? 'ч' : 'км';
+  document.querySelectorAll('.chip').forEach(c =>
+    c.setAttribute('aria-pressed', st.mode === c.dataset.m));
+  if (document.activeElement !== $('val')) $('val').value = st.val;
+  if (document.activeElement !== $('spd')) $('spd').value = st.speed;
+  if (document.activeElement !== $('iv')) $('iv').value = st.iv;
+
+  const v = num(st.val), s = num(st.speed), iv = num(st.iv);
+  const ok = v >= 0 && s > 0;
+  if (!ok) {
+    drum(0);
+    $('sentence').textContent = s > 0 ? 'Введите значение, и калькулятор покажет результат.' : 'Укажите среднюю скорость больше нуля.';
+    $('sentence2').textContent = '';
+  } else if (km) {
+    const h = v / s;
+    drum(h);
+    $('sentence').textContent = fmt(v) + ' км при ' + fmt(s) + ' км/ч — это около ' + fmt(h) + ' моточасов.';
+    $('sentence2').textContent = 'Это примерно ' + fmt(h / 24) + ' суток непрерывной работы двигателя.';
+  } else {
+    const k = v * s;
+    drum(k);
+    $('sentence').textContent = fmt(v) + ' моточасов при ' + fmt(s) + ' км/ч — это около ' + fmt(k) + ' км.';
+    $('sentence2').textContent = '';
+  }
+  $('ivout').textContent = (iv > 0 && s > 0)
+    ? 'Интервал ' + fmt(iv) + ' км — это около ' + fmt(iv / s) + ' моточасов при ' + fmt(s) + ' км/ч.'
+    : '';
+}
+
+$('d-km').onclick = () => { st.dir = 'km'; save(); render(); };
+$('d-h').onclick = () => { st.dir = 'h'; save(); render(); };
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  st.mode = c.dataset.m; st.speed = String(MODES[st.mode]); save(); render();
+});
+$('val').oninput = e => { st.val = e.target.value; save(); render(); };
+$('iv').oninput = e => { st.iv = e.target.value; save(); render(); };
+$('spd').oninput = e => {
+  st.speed = e.target.value;
+  const s = num(st.speed);
+  st.mode = Object.keys(MODES).find(k => MODES[k] === s) || 'custom';
+  save(); render();
+};
+render();
+</script>
+</body>
+</html>
