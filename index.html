@@ -41,6 +41,7 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline
 .drum{display:flex;gap:3px;justify-content:center}
 .drum span{flex:1;max-width:46px;aspect-ratio:3/4;display:grid;place-items:center;background:#1c2126;color:#f3f0e8;border-radius:4px;font:700 clamp(24px,8vw,34px)/1 "Arial Narrow","Roboto Condensed",system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .drum span.tenth{background:#f3f0e8;color:#1c2126}
+.drum .sep{align-self:flex-end;color:#f3f0e8;font:700 clamp(24px,8vw,34px)/1 "Arial Narrow","Roboto Condensed",system-ui,sans-serif;padding:0 1px 2px;font-style:normal}
 .unit{color:#f3f0e8;text-align:right;font-weight:600;margin-top:8px;font-size:15px}
 #sentence{margin:0 0 6px;font-size:16px}
 #sentence2{margin:0;color:var(--hint);font-size:14px}
@@ -118,6 +119,7 @@ function drum(value) {
   const n = Math.max(0, Math.round(value * 10));
   const s = String(n).padStart(7, '0');
   $('drum').innerHTML = s.split('').map((d, i) =>
+    (i === s.length - 1 ? '<i class="sep">,</i>' : '') +
     '<span' + (i === s.length - 1 ? ' class="tenth"' : '') + '>' + d + '</span>').join('');
 }
 
